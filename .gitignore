@@ -1,0 +1,13 @@
+# Secrets: never commit real keys (example.env is the safe template)
+.env
+
+# Python virtual environment
+.venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Editor and OS files
+.vscode/
+.DS_Store
