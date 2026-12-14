@@ -15,8 +15,8 @@ if not api_key:
     raise SystemExit("GEMINI_API_KEY is missing. Check your .env file.")
 
 parser = argparse.ArgumentParser(description="Greet someone by name")
-parser.add_argument("file_path", type=Path, help="who to greet")
-parser.add_argument("question", type=str, help="who to greet")
+parser.add_argument("file_path", type=Path, help="Path to the text file")
+parser.add_argument("question", type=str, help="Question to ask")
 args = parser.parse_args()
 
 if not args.file_path.is_file():
