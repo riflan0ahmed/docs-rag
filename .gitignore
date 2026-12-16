@@ -11,3 +11,6 @@ __pycache__/
 # Editor and OS files
 .vscode/
 .DS_Store
+
+# Embedding cache: rebuilt by running embed.py
+chunks.json
