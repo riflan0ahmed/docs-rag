@@ -32,10 +32,10 @@ def chunk_text(text, size=800, overlap=100):
     return chunks
 
 
-# This part runs only when you run this file directly (python chunk.py),
+# This part runs only when you run this file directly (python chunky.py),
 # not when another file imports chunk_text.
 if __name__ == "__main__":
-    # Use the file path given on the command line, or the notes.txt by default.
+    # Use the file path given on the command line, or docs/notes.txt by default.
     path = sys.argv[1] if len(sys.argv) > 1 else "docs/notes.txt"
 
     # Read the whole file as one string.

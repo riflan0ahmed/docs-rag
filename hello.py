@@ -5,7 +5,7 @@ from google import genai
 
 load_dotenv()  # reads .env into os.environ
 
-MODEL="gemini-3.8-flash"
+MODEL = "gemini-3.8-flash"
 
 api_key = os.getenv("GEMINI_API_KEY")
 if not api_key:
@@ -15,6 +15,6 @@ client = genai.Client(api_key=api_key)
 
 response = client.interactions.create(
     model=MODEL,
-    input="Explain RAG in one sentence",
+    input="Explain RAG in one sentence.",
 )
 print(response.output_text)
