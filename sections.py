@@ -2,7 +2,7 @@ import re
 import sys
 from pathlib import Path
 
-from chunk import chunk_text
+from chunky import chunk_text
 
 # A Markdown heading: 1 to 6 "#" followed by a space, e.g. "## Deploy".
 # "#hashtag" or "#######" do not match.
@@ -39,7 +39,43 @@ def split_sections(text):
     return sections
 
 
-def chunk_markdown(text, max_size=800, overlap=100):
+def merge_small(chunks, min_size=200):
+    """Join every chunk shorter than min_size to the chunk after it.
+
+    Tiny chunks have little meaning, so they search badly. A merged chunk can
+    be a bit longer than max_size. That is fine.
+    """
+    merged = []
+    pending = None   # a tiny chunk waiting to join the next one
+
+    for c in chunks:
+        if pending:
+            # Keep both headings, so the merged chunk is not mislabeled
+            # with only the second one.
+            heading = c["heading"]
+            if pending["heading"] and pending["heading"] != c["heading"]:
+                heading = pending["heading"] + " / " + c["heading"]
+            c = {"heading": heading, "text": pending["text"] + "\n\n" + c["text"]}
+            pending = None
+
+        if len(c["text"]) < min_size:
+            pending = c
+        else:
+            merged.append(c)
+
+    # A tiny chunk at the very end has no next chunk: add it to the previous one.
+    if pending:
+        if merged:
+            last = merged[-1]
+            merged[-1] = {"heading": last["heading"],
+                          "text": last["text"] + "\n\n" + pending["text"]}
+        else:
+            merged.append(pending)
+
+    return merged
+
+
+def chunk_markdown(text, max_size=800, overlap=100, min_size=200):
     chunks = []
 
     for section in split_sections(text):
@@ -55,8 +91,7 @@ def chunk_markdown(text, max_size=800, overlap=100):
         current = ""
 
         for para in paragraphs:
-            # One paragraph alone is too big: paragraphs cannot help here,
-            # so finish the current chunk and cut this one by characters.
+            # One paragraph alone is too big: cut it by characters.
             if len(para) > max_size:
                 if current:
                     chunks.append({"heading": heading, "text": current})
@@ -65,8 +100,8 @@ def chunk_markdown(text, max_size=800, overlap=100):
                     chunks.append({"heading": heading, "text": piece})
                 continue
 
-            # Would adding this paragraph (plus the "\n\n" between) pass max_size?
-            # Then the current chunk is full: save it and start a new one.
+            # Adding this paragraph (plus the "\n\n" between) would pass max_size:
+            # the current chunk is full, so save it and start a new one.
             if current and len(current) + 2 + len(para) > max_size:
                 chunks.append({"heading": heading, "text": current})
                 current = ""
@@ -76,22 +111,19 @@ def chunk_markdown(text, max_size=800, overlap=100):
         if current:
             chunks.append({"heading": heading, "text": current})
 
-    return chunks
+    # Last step: merge any chunk that is too small to stand alone.
+    return merge_small(chunks, min_size)
 
 
 # Runs only with `python sections.py`, not when another file imports from it.
 if __name__ == "__main__":
-    # Use the file path given on the command line, or notes.md by default.
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/notes.md")
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/notes.txt")
     if not path.exists():
         raise SystemExit(f"File not found: {path}")
 
-    text = path.read_text(encoding="utf-8")
-
-    sections = split_sections(text)
-    print(len(sections), "sections")
-
-    chunks = chunk_markdown(text)
+    chunks = chunk_markdown(path.read_text(encoding="utf-8"))
     print(len(chunks), "chunks")
+    print("shortest:", min(len(c["text"]) for c in chunks), "chars")
+    print("longest: ", max(len(c["text"]) for c in chunks), "chars")
     for c in chunks:
         print(repr(c["heading"]), "-", len(c["text"]), "chars")
